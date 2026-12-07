@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>Presensi.</title>
-        <meta property="og:title" content="Presensi.">
+        <title>Presensi KampusKita UNAIR</title>
+        <meta property="og:title" content="Presensi KampusKita UNAIR">
 
-        <meta name="description" content="An alternative frontend for Airlangga University's presence system.">
-        <meta property="og:description" content="An alternative frontend for Airlangga University's presence system.">
+        <meta name="description" content="Alternatif frontend untuk mengambil ID_MHS dan melakukan presensi QR KampusKita Universitas Airlangga.">
+        <meta property="og:description" content="Alternatif frontend untuk mengambil ID_MHS dan melakukan presensi QR KampusKita Universitas Airlangga.">
 
         <meta property="og:type" content="website">
         <meta property="og:url" content="https://yvl.my.id/presensi">
@@ -24,53 +24,92 @@
 
     <body>
         <div class="page">
-            <div class="section">
+            <header class="section hero-header">
                 <noscript>
                     <div class="notify notify-error">
-                        JavaScript is required to use this page. Please enable it.
+                        Gagal: JavaScript diperlukan untuk menjalankan aplikasi presensi ini.
                     </div>
                 </noscript>
 
                 <h1>Presensi.</h1>
-                <img class="apollo" src="/assets/img/page/apolloaurora-240x253.webp" alt="apollo">
-            </div>
+                <img class="apollo" src="/assets/img/page/apolloaurora-240x253.webp" alt="apollo" width="240" height="253" fetchpriority="high">
+            </header>
 
-            <div class="section">
-                <div id="mode_select" class="mode-select">
-                    <button type="button" id="mode_button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode_list">
-                        <span id="mode_label">ID_MHS</span>
-                    </button>
-                    <ul id="mode_list" role="listbox" hidden>
-                        <li role="option" data-value="id" aria-selected="true" tabindex="-1">ID_MHS</li>
-                        <li role="option" data-value="userpass" aria-selected="false" tabindex="-1">Email + Password</li>
-                    </ul>
+            <nav class="section" aria-label="Menu prosedur presensi">
+                <div class="menu-tabs" role="tablist" aria-label="Pilih prosedur">
+                    <button type="button" role="tab" id="tab-login" aria-controls="panel-login" aria-selected="true" tabindex="0">Login</button>
+                    <button type="button" role="tab" id="tab-scan" aria-controls="panel-scan" aria-selected="false" tabindex="-1">Scan</button>
                 </div>
+            </nav>
 
-                <div id="userpass_box" style="display:none;">
-                    <input id="username" placeholder="Email" />
-                    <input id="password" type="password" placeholder="Password" />
-                </div>
+            <main id="main-content" class="section">
+                <section id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+                    <form id="login-form" novalidate>
+                        <div class="field-group">
+                            <label for="username" class="sr-only">Email KampusKita</label>
+                            <input id="username" name="email" type="text" autocomplete="username" placeholder="Email KampusKita" required>
+                        </div>
 
-                <div id="id_box" style="display:block;">
-                    <input id="id_mhs" placeholder="ID MHS" />
-                </div>
+                        <div class="field-group">
+                            <label for="password" class="sr-only">Password</label>
+                            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+                        </div>
 
-                <button id="start-qr-button" onclick="startQR()">Scan a QR code with your camera</button>
-                <div id="qr-camera-interface" style="display: none;">
-                    <div id="mode_select_cam" class="mode-select">
-                        <button type="button" id="camera_button" aria-haspopup="listbox" aria-expanded="false" aria-controls="camera_list">
-                            <span id="camera_label">Camera</span>
-                        </button>
-                        <ul id="camera_list" role="listbox" hidden></ul>
+                        <button type="submit" id="login-submit-btn">Masuk dan Ambil ID_MHS</button>
+                    </form>
+
+                    <div id="session-empty" class="status-card status-card-empty">
+                        <p class="field-hint">Belum ada ID_MHS tersimpan di browser ini. Masuk di atas untuk mengambil ID_MHS otomatis.</p>
                     </div>
-                    <video id="video"></video>
-                </div>
-                <input type="file" id="qr_image_input" accept="image/*" style="display:none;">
-                <button onclick="document.getElementById('qr_image_input').click()">Scan a QR code image file</button>
-            </div>
-        </div>
 
-        <div id="notify_container"></div>
+                    <div id="session-active" class="status-card" hidden>
+                        <p class="status-label">ID_MHS Tersimpan</p>
+                        <p id="saved-id-value" class="id-badge-value"></p>
+                        <p id="saved-mhs-meta" class="field-hint" hidden></p>
+                        <div class="action-row">
+                            <button type="button" id="copy-id-btn">Salin ID_MHS</button>
+                            <button type="button" id="go-scan-btn">Buka Scan</button>
+                            <button type="button" id="logout-btn">Hapus / Logout</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="panel-scan" role="tabpanel" aria-labelledby="tab-scan" hidden>
+                    <div class="field-group">
+                        <label for="id_mhs" class="sr-only">ID_MHS (Bukan NIM)</label>
+                        <input id="id_mhs" name="id_mhs" type="text" inputmode="numeric" autocomplete="off" placeholder="ID_MHS (Bukan NIM)">
+                    </div>
+
+                    <div class="scan-actions">
+                        <button type="button" id="start-qr-button">Scan QR dengan Kamera</button>
+
+                        <div id="qr-camera-interface" hidden>
+                            <div id="mode_select_cam" class="mode-select">
+                                <button type="button" id="camera_button" aria-haspopup="listbox" aria-expanded="false" aria-controls="camera_list">
+                                    <span id="camera_label">Kamera</span>
+                                </button>
+                                <ul id="camera_list" role="listbox" hidden></ul>
+                            </div>
+
+                            <video id="video" width="480" height="360" playsinline muted></video>
+
+                            <div id="zoom_control" class="zoom-control" hidden>
+                                <label for="zoom_slider">Zoom kamera</label>
+                                <input type="range" id="zoom_slider" min="1" max="4" step="0.1" value="1">
+                            </div>
+
+                            <button type="button" id="stop-qr-button">Tutup Kamera</button>
+                        </div>
+
+                        <label for="qr_image_input" class="sr-only">Pilih gambar kode QR</label>
+                        <input type="file" id="qr_image_input" accept="image/*" hidden>
+                        <button type="button" id="scan-image-button">Scan dari Gambar QR</button>
+                    </div>
+                </section>
+
+                <div id="notify_container" role="status" aria-live="polite"></div>
+            </main>
+        </div>
     </body>
 
 </html>
